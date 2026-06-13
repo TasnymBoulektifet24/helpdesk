@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inscription - HelpDesk Campus</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="center-page">
+    <div class="form-card">
+      <div class="icon">📝</div>
+      <h2>Créer un compte</h2>
+      <p>Rejoignez la plateforme HelpDesk Campus</p>
+
+      <form id="registerForm">
+        <input id="name" type="text" placeholder="Nom complet" required>
+        <input id="email" type="email" placeholder="Adresse email universitaire" required>
+        <input id="password" type="password" placeholder="Mot de passe" required minlength="6">
+        <select id="role" required>
+          <option value="" disabled selected>Type d'utilisateur</option>
+          <option value="student">Étudiant</option>
+          <option value="admin">Administrateur</option>
+        </select>
+        <button type="submit">S'inscrire</button>
+      </form>
+
+      <span>Déjà inscrit ? <a href="login.html">Se connecter</a></span>
+    </div>
+  </div>
+
+  <script src="../js/auth.js"></script>
+</body>
+</html>z

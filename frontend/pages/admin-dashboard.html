@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard - HelpDesk</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="dashboard">
+  <aside class="sidebar">
+    <h2>💻 HelpDesk</h2>
+    <p>Admin space</p>
+  </aside>
+  <main class="content">
+    <h2>Gestion des tickets</h2>
+    <div id="tickets"></div>
+  </main>
+</div>
+<script>
+const role = localStorage.getItem("role");
+const token = localStorage.getItem("token");
+if (!token || role !== "admin") {
+  window.location = "login.html";
+}
+async function loadTickets() {
+  const res = await fetch("/api/tickets", {
+    headers: { Authorization: "Bearer " + token }
+  });
+  const tickets = await res.json();
+  const container = document.getElementById("tickets");
+  container.innerHTML = "";
+  tickets.forEach(t => {
+    let statusClass = "";
+    if (t.status === "Nouveau") statusClass = "Nouveau";
+    if (t.status === "En cours") statusClass = "En_cours";
+    if (t.status === "Résolu") statusClass = "Résolu";
+    container.innerHTML += `
+      <div class="ticket">
+        <h4>${t.title}</h4>
+        <p>${t.description}</p>
+        <p>Status: <span class="status ${statusClass}">${t.status || "Nouveau"}</span></p>
+        <form onsubmit="event.preventDefault(); updateTicket(${t.id});">
+          <label for="status-${t.id}">Changer statut</label>
+          <select id="status-${t.id}">
+            <option value="Nouveau">Nouveau</option>
+            <option value="En cours">En cours</option>
+            <option value="Résolu">Résolu</option>
+          </select>
+          <label for="response-${t.id}">Réponse admin</label>
+          <textarea id="response-${t.id}" rows="3">${t.response || ""}</textarea>
+          <button type="submit">Mettre à jour</button>
+        </form>
+      </div>
+    `;
+  });
+}
+async function updateTicket(id) {
+  const newStatus = document.getElementById("status-" + id).value;
+  const responseText = document.getElementById("response-" + id).value;
+  const res = await fetch("/api/tickets/status/" + id, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+    body: JSON.stringify({ status: newStatus, response: responseText })
+  });
+  if (res.ok) {
+    alert("Ticket mis à jour");
+    loadTickets();
+  } else {
+    alert("Erreur");
+  }
+}
+loadTickets();
+</script>
+</body>
+</html>

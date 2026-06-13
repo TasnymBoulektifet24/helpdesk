@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tableau de Bord Étudiant - HelpDesk Campus</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <span style="font-size: 1.8rem;">🎓</span>
+        <h2>HelpDesk Campus</h2>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active">
+          <span>📋</span>
+          <span>Mes Tickets</span>
+        </a>
+        <a href="#" class="nav-item">
+          <span>➕</span>
+          <span>Nouveau Ticket</span>
+        </a>
+        <a href="#" class="nav-item">
+          <span>🔔</span>
+          <span>Notifications</span>
+        </a>
+        <a href="#" class="nav-item" onclick="logout()">
+          <span>🚪</span>
+          <span>Déconnexion</span>
+        </a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="content-header">
+        <h2>Tableau de Bord Étudiant</h2>
+        <div class="user-info" style="color: var(--text-secondary);">
+          <span id="userName"></span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-value" id="totalTickets">0</div>
+          <div class="stat-label">Total Tickets</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-value" id="pendingTickets">0</div>
+          <div class="stat-label">En Attente</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="resolvedTickets">0</div>
+          <div class="stat-label">Résolus</div>
+        </div>
+      </div>
+
+      <section class="card">
+        <h3>➕ Créer un Nouveau Ticket</h3>
+        <form id="ticketForm">
+          <input id="title" placeholder="Titre du problème" required>
+          <select id="category" required>
+            <option value="" disabled selected>Catégorie</option>
+            <option value="technique">Problème Technique</option>
+            <option value="compte">Compte & Accès</option>
+            <option value="reseau">Réseau & Internet</option>
+            <option value="logiciel">Logiciel</option>
+            <option value="autre">Autre</option>
+          </select>
+          <textarea id="desc" placeholder="Décrivez votre problème en détail" rows="4" required></textarea>
+          <input type="file" id="attachment" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+          <button type="submit">Envoyer le Ticket</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h3>📋 Mes Tickets Récents</h3>
+        <div id="tickets"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const role = localStorage.getItem("role");
+    const token = localStorage.getItem("token");
+
+    if (!token || role !== "student") {
+      window.location = "login.html";
+    }
+
+    document.getElementById("userName").textContent = localStorage.getItem("userName") || "Étudiant";
+
+    async function loadTickets() {
+      try {
+        const res = await fetch("/api/tickets", {
+          headers: { Authorization: "Bearer " + token }
+        });
+        const tickets = await res.json();
+        const container = document.getElementById("tickets");
+        container.innerHTML = tickets.length ? "" : '<p style="color: var(--text-secondary);">Aucun ticket trouvé</p>';
+
+        let total = 0, pending = 0, resolved = 0;
+
+        tickets.forEach(t => {
+          total++;
+          if (t.status === "Nouveau" || t.status === "En cours") pending++;
+          if (t.status === "Résolu") resolved++;
+
+          const statusClass = t.status === "Nouveau" ? "Nouveau" : t.status === "En cours" ? "En_cours" : "Résolu";
+
+          container.innerHTML += `
+            <div class="ticket">
+              <div class="ticket-header">
+                <h4>${t.title}</h4>
+                <span class="status ${statusClass}">${t.status || "Nouveau"}</span>
+              </div>
+              <p>${t.description}</p>
+              ${t.response ? `<p><strong>Réponse:</strong> ${t.response}</p>` : ''}
+              <div class="ticket-footer">
+                <span>📅 ${new Date(t.createdAt).toLocaleDateString('fr-FR')}</span>
+                <span style="margin-left: 15px;">📂 ${t.category || 'Général'}</span>
+              </div>
+            </div>
+          `;
+        });
+
+        document.getElementById("totalTickets").textContent = total;
+        document.getElementById("pendingTickets").textContent = pending;
+        document.getElementById("resolvedTickets").textContent = resolved;
+      } catch (error) {
+        console.error("Erreur:", error);
+      }
+    }
+
+    document.getElementById("ticketForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const formData = new FormData();
+      formData.append("title", document.getElementById("title").value);
+      formData.append("description", document.getElementById("desc").value);
+      formData.append("category", document.getElementById("category").value);
+      if (document.getElementById("attachment").files[0]) {
+        formData.append("attachment", document.getElementById("attachment").files[0]);
+      }
+
+      const res = await fetch("/api/tickets", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token },
+        body: formData
+      });
+
+      if (res.ok) {
+        e.target.reset();
+        loadTickets();
+      }
+    });
+
+    function logout() {
+      localStorage.clear();
+      window.location = "login.html";
+    }
+
+    loadTickets();
+  </script>
+</body>
+</html>
